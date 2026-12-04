@@ -49,7 +49,8 @@ impl SemvMcpServer {
     /// Filter, sort, and inspect SemVer strings with optional version requirements.
     #[tool(
         name = "semv",
-        description = "Inspect, filter, and sort SemVer strings. Supports requirement matching, reverse sorting, and verbose JSON output."
+        description = "Inspect, filter, and sort SemVer strings. Supports requirement matching, reverse sorting, and verbose JSON output.",
+        annotations(read_only_hint = true, idempotent_hint = true, open_world_hint = false)
     )]
     pub async fn semv(
         &self,
@@ -85,7 +86,8 @@ impl SemvMcpServer {
     /// Parse a version string and return detailed SemVer components.
     #[tool(
         name = "parse_semver",
-        description = "Parse a version string (with optional leading 'v') and return its major, minor, patch, pre-release, and build metadata."
+        description = "Parse a version string (with optional leading 'v') and return its major, minor, patch, pre-release, and build metadata.",
+        annotations(read_only_hint = true, idempotent_hint = true, open_world_hint = false)
     )]
     pub async fn parse_semver(
         &self,
@@ -102,7 +104,8 @@ impl SemvMcpServer {
     /// Check if a version string matches a given SemVer requirement.
     #[tool(
         name = "match_requirement",
-        description = "Test whether a version string satisfies a SemVer requirement (e.g. '>=1.0.0, <2.0.0')."
+        description = "Test whether a version string satisfies a SemVer requirement (e.g. '>=1.0.0, <2.0.0').",
+        annotations(read_only_hint = true, idempotent_hint = true, open_world_hint = false)
     )]
     pub async fn match_requirement(
         &self,
@@ -239,6 +242,28 @@ mod tests {
             assert_eq!(t.text, "false");
         } else {
             panic!("Expected text content");
+        }
+    }
+
+    #[test]
+    fn test_tool_annotations() {
+        let tools = SemvMcpServer::tool_router().list_all();
+        let expected_names = ["semv", "parse_semver", "match_requirement"];
+        assert_eq!(tools.len(), expected_names.len());
+        for name in expected_names {
+            let tool = tools
+                .iter()
+                .find(|t| t.name == name)
+                .unwrap_or_else(|| panic!("missing tool {name}"));
+            let annotations = tool
+                .annotations
+                .as_ref()
+                .unwrap_or_else(|| panic!("missing annotations on tool {name}"));
+            assert_eq!(annotations.read_only_hint, Some(true), "{name}");
+            assert_eq!(annotations.idempotent_hint, Some(true), "{name}");
+            assert_eq!(annotations.open_world_hint, Some(false), "{name}");
+            assert!(annotations.destructive_hint.is_none(), "{name}");
+            assert!(annotations.title.is_none(), "{name}");
         }
     }
 }

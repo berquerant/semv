@@ -121,3 +121,11 @@ Add to your MCP client configuration:
 }
 ```
 
+### Supported Tools
+
+All tools are annotated with `readOnlyHint: true`, `idempotentHint: true`, and `openWorldHint: false`.
+
+- `semv`: Inspect, filter, and sort SemVer strings. Supports requirement matching, reverse sorting, and verbose JSON output.
+- `parse_semver`: Parse a version string (with optional leading `v`) and return its major, minor, patch, pre-release, and build metadata.
+- `match_requirement`: Test whether a version string satisfies a SemVer requirement (e.g. `>=1.0.0, <2.0.0`).
+
