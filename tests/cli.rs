@@ -180,3 +180,64 @@ fn test_requirement_sort_verbose() {
 "#,
         ));
 }
+
+#[test]
+fn test_mcp_initialize_and_list_tools() {
+    use std::io::Write;
+
+    let init_req = r#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"test-client","version":"1.0.0"}}}"#;
+    let initialized_notif = r#"{"jsonrpc":"2.0","method":"notifications/initialized"}"#;
+    let list_tools_req = r#"{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}"#;
+
+    let input = format!("{init_req}\n{initialized_notif}\n{list_tools_req}\n");
+
+    let mut child = std::process::Command::new(assert_cmd::cargo::cargo_bin("semv"))
+        .arg("--mcp")
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .spawn()
+        .expect("spawn semv --mcp");
+
+    {
+        let stdin = child.stdin.as_mut().expect("stdin");
+        stdin.write_all(input.as_bytes()).expect("write to stdin");
+    }
+
+    let output = child.wait_with_output().expect("wait on child");
+    assert!(output.status.success(), "status: {:?}", output.status);
+    let stdout = String::from_utf8_lossy(&output.stdout);
+
+    assert!(stdout.contains(r#""serverInfo""#), "stdout: {stdout}");
+    assert!(
+        stdout.contains(r#""readOnlyHint":true"#),
+        "stdout: {stdout}"
+    );
+    assert!(
+        stdout.contains(r#""idempotentHint":true"#),
+        "stdout: {stdout}"
+    );
+    assert!(
+        stdout.contains(r#""openWorldHint":false"#),
+        "stdout: {stdout}"
+    );
+
+    let list_line = stdout
+        .lines()
+        .find(|line| line.contains(r#""id":2"#))
+        .expect("missing tools/list response");
+    let list_json: serde_json::Value =
+        serde_json::from_str(list_line).expect("parse tools/list response");
+    let tools = list_json["result"]["tools"]
+        .as_array()
+        .expect("tools array");
+    for name in ["semv", "parse_semver", "match_requirement"] {
+        let tool = tools
+            .iter()
+            .find(|t| t["name"] == name)
+            .unwrap_or_else(|| panic!("missing tool {name} in {list_line}"));
+        let ann = &tool["annotations"];
+        assert_eq!(ann["readOnlyHint"], serde_json::json!(true), "{name}");
+        assert_eq!(ann["idempotentHint"], serde_json::json!(true), "{name}");
+        assert_eq!(ann["openWorldHint"], serde_json::json!(false), "{name}");
+    }
+}
