@@ -7,6 +7,13 @@ updates:
       interval: "weekly"
     cooldown:
       default-days: 7
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
 
   - package-ecosystem: "cargo"
     directory: "/"
@@ -14,3 +21,14 @@ updates:
       interval: "weekly"
     cooldown:
       default-days: 7
+    groups:
+      cargo-production:
+        dependency-type: "production"
+        update-types:
+          - "minor"
+          - "patch"
+      cargo-development:
+        dependency-type: "development"
+        update-types:
+          - "minor"
+          - "patch"
