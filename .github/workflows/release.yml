@@ -32,4 +32,5 @@ jobs:
     with:
       os: "linux darwin"
       arch: "amd64 arm64"
+      exclude: "darwin/amd64"
       linux-libc: musl
